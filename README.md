@@ -24,6 +24,16 @@ This portfolio demonstrates how repetitive business processes can be organised, 
 | 05 | Pending Notification Recovery | Finds pending lead notifications and attempts to deliver them. |
 | 06 | Agency Error Notifications | Sends an internal alert when a connected n8n workflow encounters an error. |
 
+## Workflow Verification
+
+The workflows in this repository are provided as portfolio examples.
+
+- Workflows 01–04 are sanitised portfolio copies of workflows developed and tested in a self-hosted n8n environment.
+- Workflow 05 is a sanitised reconstruction of the pending notification recovery workflow.
+- Workflow 06 is a reconstructed example of an error notification workflow, not a byte-for-byte export of the original.
+
+The portfolio copies have not all been independently import-tested. They may require configuration and testing before use.
+
 ## Technology
 
 - n8n
