@@ -1,0 +1,43 @@
+{
+  "name": "Agency – Error Notifications",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "id": "20a3b2c9-30fc-400b-b2e5-5ab000000001",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "owner@example.com",
+        "subject": "=Workflow Error Alert – {{ $json.workflow.name }}",
+        "emailType": "text",
+        "message": "=AN AUTOMATION WORKFLOW HAS FAILED\n\nWorkflow Name: {{ $json.workflow.name }}\n\nExecution ID: {{ $json.execution.id }}\n\nError Message:\n{{ $json.execution.error.message }}\n\nPlease open n8n and inspect the failed execution to investigate the issue.\n\nThis is an automated error notification from the AI Automation Agency."
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [280, 0],
+      "id": "20a3b2c9-30fc-400b-b2e5-5ab000000002",
+      "name": "Send Error Notification"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send Error Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

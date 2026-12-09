@@ -1,0 +1,389 @@
+
+{
+  "name": "Real Lead Intake – Google Forms (Portfolio Template)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [0, 0],
+      "id": "ea3af486-e725-41b2-b4db-5b365a5783cd",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "SELECT_FORM_RESPONSES_SPREADSHEET_AFTER_IMPORT",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Form Responses 1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [224, 0],
+      "id": "e9db17a1-c4f2-4b85-b697-e7cf547ece8a",
+      "name": "Get row(s) in sheet"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "75e8529e-be4e-4882-9a07-5684687bd061",
+              "name": "fullName",
+              "value": "={{ $json[\"Full Name\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "e32f7f91-30e5-4938-86db-4c5dec9eaedd",
+              "name": "email",
+              "value": "={{ $json[\"Email Address\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "01459316-32ef-459f-8958-b91c3fc3b92a",
+              "name": "businessName",
+              "value": "={{ $json[\"Business Name\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "275d1081-e31c-461e-9d5c-0c3d2e3f081b",
+              "name": "serviceRequested",
+              "value": "={{ $json['  What service are you interested in?  '] }}",
+              "type": "string"
+            },
+            {
+              "id": "42862f73-7a01-4318-8606-b2d4f9a0fb7b",
+              "name": "message",
+              "value": "={{ $json['  Tell us about your requirements  '] }}",
+              "type": "string"
+            },
+            {
+              "id": "96da0f50-b55b-461f-a879-b3df14b4b168",
+              "name": "leadStatus",
+              "value": "New",
+              "type": "string"
+            },
+            {
+              "id": "1c1959fe-9090-4642-94c3-4ed87487a931",
+              "name": "Processing Status",
+              "value": "Processed",
+              "type": "string"
+            },
+            {
+              "id": "ac8a6f87-86f3-4b4e-88f0-5fc584250eba",
+              "name": "Source Row Number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [672, 0],
+      "id": "035d5a1f-6e1d-4187-ac97-e1d5b9c3f322",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "SELECT_CRM_SPREADSHEET_AFTER_IMPORT",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {"id": "fullName", "displayName": "fullName", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "email", "displayName": "email", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "businessName", "displayName": "businessName", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "serviceRequested", "displayName": "serviceRequested", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "message", "displayName": "message", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "leadStatus", "displayName": "leadStatus", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Timestamp", "displayName": "Timestamp", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Full Name", "displayName": "Full Name", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Email Address", "displayName": "Email Address", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Business Name", "displayName": "Business Name", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "  What service are you interested in?  ", "displayName": "  What service are you interested in?  ", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "  Tell us about your requirements  ", "displayName": "  Tell us about your requirements  ", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Processing Status", "displayName": "Processing Status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "AI Priority", "displayName": "AI Priority", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "AI Reason", "displayName": "AI Reason", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Recommended Action", "displayName": "Recommended Action", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Qualification Status", "displayName": "Qualification Status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Notification Status", "displayName": "Notification Status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Follow-up Status", "displayName": "Follow-up Status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Assigned To", "displayName": "Assigned To", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Last Contacted", "displayName": "Last Contacted", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Next Follow-up Date", "displayName": "Next Follow-up Date", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Follow-up Notes", "displayName": "Follow-up Notes", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Reminder Sent For Date", "displayName": "Reminder Sent For Date", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Follow-up Draft Generated For Date", "displayName": "Follow-up Draft Generated For Date", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false},
+            {"id": "Source Row Number", "displayName": "Source Row Number", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true, "removed": false}
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1728, 0],
+      "id": "2ea1ecd1-efb9-41c2-9f48-04e7964a46c5",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "46c690cc-5168-4687-9aa4-93fd93f40bd4",
+              "leftValue": "={{ $json[\"Processing Status\"] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [448, 0],
+      "id": "af4f488f-366f-46af-affc-85a78e6708b4",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "owner@example.com",
+        "subject": "New Lead Received – AI Automation Agency",
+        "message": "=<h2>NEW BUSINESS ENQUIRY RECEIVED</h2>\n\n<p>A new business enquiry has been submitted through the website enquiry form.</p>\n\n<h3>CUSTOMER DETAILS</h3>\n<p>\n<strong>Name:</strong> {{ $json.fullName }}<br>\n<strong>Email:</strong> {{ $json.email }}<br>\n<strong>Business:</strong> {{ $json.businessName }}<br>\n<strong>Service requested:</strong> {{ $json.serviceRequested }}\n</p>\n\n<h3>REQUIREMENTS</h3>\n<p>{{ $json.message }}</p>\n\n<h3>LEAD STATUS</h3>\n<p>{{ $json.leadStatus }}</p>\n\n<p>This is an automated notification from the AI Automation Agency.</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [1952, 0],
+      "id": "7d82ad02-bd66-4415-8519-6992e2ee4b46",
+      "name": "Send a message"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "SELECT_FORM_RESPONSES_SPREADSHEET_AFTER_IMPORT",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Form Responses 1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Processing Status": "Processed",
+            "row_number": "={{ $('Get row(s) in sheet').item.json.row_number }}"
+          },
+          "matchingColumns": ["row_number"],
+          "schema": [
+            {"id": "Timestamp", "displayName": "Timestamp", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "Full Name", "displayName": "Full Name", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "Email Address", "displayName": "Email Address", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "Business Name", "displayName": "Business Name", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "  What service are you interested in?  ", "displayName": "  What service are you interested in?  ", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "  Tell us about your requirements  ", "displayName": "  Tell us about your requirements  ", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "Processing Status", "displayName": "Processing Status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true},
+            {"id": "row_number", "displayName": "row_number", "required": false, "defaultMatch": false, "display": true, "type": "number", "canBeUsedToMatch": true, "readOnly": true, "removed": false}
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [2176, 0],
+      "id": "c305fdb2-b8b9-438e-b2d1-a1b42b0e5bff",
+      "name": "Update row in sheet"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "SELECT_CRM_SPREADSHEET_AFTER_IMPORT",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Source Row Number",
+              "lookupValue": "={{ $json[\"Source Row Number\"] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [880, 144],
+      "id": "21ac5478-329e-4ce1-a3cd-13d6e12f5f4b",
+      "name": "Get row(s) in sheet1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e63de233-0ca7-414e-a5ac-cae497778d66",
+              "leftValue": "={{ $json[\"CRM Match Row Number\"] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [1424, -352],
+      "id": "14731084-eca4-4964-a992-d8ab88781878",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [1120, 0],
+      "id": "a349ba23-d2dc-4b83-b9c9-8df2fd463cb7",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "50dc936d-ea40-45bc-8588-f5978a2f6b79",
+              "name": "CRM Match Row Number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [896, 368],
+      "id": "9242f10b-cc71-4140-bb71-e64b49e84c70",
+      "name": "Edit Fields1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [[{"node": "Get row(s) in sheet", "type": "main", "index": 0}]]
+    },
+    "Get row(s) in sheet": {
+      "main": [[{"node": "If", "type": "main", "index": 0}]]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {"node": "Merge", "type": "main", "index": 0},
+          {"node": "Get row(s) in sheet1", "type": "main", "index": 0}
+        ]
+      ]
+    },
+    "If": {
+      "main": [[{"node": "Edit Fields", "type": "main", "index": 0}]]
+    },
+    "Append row in sheet": {
+      "main": [[{"node": "Send a message", "type": "main", "index": 0}]]
+    },
+    "Send a message": {
+      "main": [[{"node": "Update row in sheet", "type": "main", "index": 0}]]
+    },
+    "Get row(s) in sheet1": {
+      "main": [[{"node": "Edit Fields1", "type": "main", "index": 0}]]
+    },
+    "If1": {
+      "main": [
+        [{"node": "Update row in sheet", "type": "main", "index": 0}],
+        [{"node": "Append row in sheet", "type": "main", "index": 0}]
+      ]
+    },
+    "Merge": {
+      "main": [[{"node": "If1", "type": "main", "index": 0}]]
+    },
+    "Edit Fields1": {
+      "main": [[{"node": "Merge", "type": "main", "index": 1}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}

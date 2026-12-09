@@ -1,0 +1,250 @@
+{
+  "name": "AI Lead Follow-up Email Drafting",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9,
+              "triggerAtMinute": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [0, 0],
+      "id": "86347328-180a-4ddd-a2f9-b5d0f10bf799",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [224, 0],
+      "id": "1545d033-fe31-4445-b364-8eca09cc195d",
+      "name": "Get row(s) in sheet"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nconst TIME_ZONE = 'Asia/Karachi';\n\nconst parts = new Intl.DateTimeFormat('en-GB', {\n  timeZone: TIME_ZONE,\n  year: 'numeric',\n  month: '2-digit',\n  day: '2-digit'\n}).formatToParts(new Date());\n\nconst year = parts.find(p => p.type === 'year')?.value;\nconst month = parts.find(p => p.type === 'month')?.value;\nconst day = parts.find(p => p.type === 'day')?.value;\nconst todayKey = `${year}-${month}-${day}`;\n\nfunction parseDate(value) {\n  if (!value) return null;\n\n  const text = String(value).trim();\n  let year, month, day;\n  let match;\n\n  // Format: 10 Dec 26\n  match = text.match(/^(\\d{1,2})\\s+([A-Za-z]{3})\\s+(\\d{2,4})$/);\n\n  if (match) {\n    day = Number(match[1]);\n\n    const months = {\n      jan: 1, feb: 2, mar: 3, apr: 4,\n      may: 5, jun: 6, jul: 7, aug: 8,\n      sep: 9, oct: 10, nov: 11, dec: 12\n    };\n\n    month = months[match[2].toLowerCase()];\n    year = Number(match[3]);\n\n    if (year < 100) year += 2000;\n  } else {\n    // Format: DD/MM/YYYY\n    match = text.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);\n\n    if (match) {\n      day = Number(match[1]);\n      month = Number(match[2]);\n      year = Number(match[3]);\n    } else {\n      // Format: YYYY-MM-DD\n      match = text.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);\n\n      if (!match) return null;\n\n      year = Number(match[1]);\n      month = Number(match[2]);\n      day = Number(match[3]);\n    }\n  }\n\n  const date = new Date(Date.UTC(year, month - 1, day));\n\n  if (\n    date.getUTCFullYear() !== year ||\n    date.getUTCMonth() !== month - 1 ||\n    date.getUTCDate() !== day\n  ) {\n    return null;\n  }\n\n  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;\n}\n\nconst eligibleStatuses = [\n  'contacted',\n  'follow-up required'\n];\n\nconst drafts = [];\n\nfor (const item of items) {\n  const lead = item.json;\n\n  const status = String(lead['Follow-up Status'] || '')\n    .trim()\n    .toLowerCase();\n\n  if (!eligibleStatuses.includes(status)) continue;\n\n  const followUpDate = lead['Next Follow-up Date'];\n  const followUpKey = parseDate(followUpDate);\n\n  if (!followUpKey) continue;\n\n  // Only select leads due today or overdue.\n  if (followUpKey > todayKey) continue;\n\n  // Avoid generating another draft for the same follow-up date.\n  const previousDraftKey = parseDate(\n    lead['Follow-up Draft Generated For Date']\n  );\n\n  if (previousDraftKey === followUpKey) continue;\n\n  drafts.push({\n    json: {\n      row_number: lead.row_number,\n      fullName: lead['Full Name'],\n      email: lead['Email Address'],\n      businessName: lead['Business Name'],\n      serviceRequested: lead[\"  What service are you interested in?  \"],\n      requirements: lead[\"  Tell us about your requirements  \"],\n      priority: lead['AI Priority'],\n      aiReason: lead['AI Reason'],\n      recommendedAction: lead['Recommended Action'],\n      followUpStatus: lead['Follow-up Status'],\n      assignedTo: lead['Assigned To'],\n      lastContacted: lead['Last Contacted'],\n      nextFollowUpDate: followUpDate,\n      followUpNotes: lead['Follow-up Notes'],\n      draftGeneratedForDate: followUpDate\n    }\n  });\n}\n\nreturn drafts;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [448, 0],
+      "id": "5fd1144a-3f7d-4024-8af4-01170e1ad287",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=\nYou are a professional business communication assistant working for an AI automation agency.\n\nYour task is to draft a personalised follow-up email to a potential customer.\n\nCUSTOMER DETAILS\n\nName: {{ $json.fullName }}\nBusiness: {{ $json.businessName }}\nEmail: {{ $json.email }}\n\nORIGINAL ENQUIRY\n\nService requested: {{ $json.serviceRequested }}\nRequirements: {{ $json.requirements }}\n\nPREVIOUS AI ASSESSMENT\n\nPriority: {{ $json.priority }}\nAssessment: {{ $json.aiReason }}\nRecommended action: {{ $json.recommendedAction }}\n\nFOLLOW-UP INFORMATION\n\nPrevious contact date: {{ $json.lastContacted }}\nScheduled follow-up date: {{ $json.nextFollowUpDate }}\nPrevious follow-up notes: {{ $json.followUpNotes }}\n\nINSTRUCTIONS\n\n1. Write a professional, friendly and personalised follow-up email.\n2. Refer naturally to the customer's original enquiry.\n3. Briefly acknowledge their business requirements.\n4. Suggest a relevant next step, such as arranging a discovery call.\n5. Keep the email concise, ideally 100–150 words.\n6. Avoid aggressive sales language or pressure.\n7. Do not invent conversations, promises, prices or facts.\n8. Do not claim that the customer has agreed to purchase anything.\n9. Do not include internal AI priority or assessment information in the customer email.\n10. If important information is missing, do not invent it.\n11. Never use placeholders such as [Your Name], [Your Title], [Company Name], or [Insert ...].\n12. Sign off exactly as:\nBest regards,\nHamza\nAI Automation Agency\n\n13. Do not add any alternative names, titles or bracketed placeholders.\n14. Return only the requested SUBJECT and EMAIL sections.\n15. Do not claim that the agency has existing clients, a proven track record, previous results, case studies, or extensive experience unless explicitly provided in the customer information.\n16. Do not use phrases such as \"We regularly help businesses\" or \"Our clients have achieved\".\n17. Describe what the agency can offer using honest, capability-based language.\n18. Never invent testimonials, statistics, results, guarantees, or previous customer relationships.\n19. Do not imply that the agency has already implemented this solution for the customer. Present proposed automation as an option to explore during the discovery call.\n20. Do not invent or assume the date of a previous conversation, email or contact.\n21. Only mention a previous contact date if it is explicitly confirmed in the CRM notes. Otherwise, use a neutral opening such as \"I wanted to follow up on your enquiry.\"\n22. Do not invent, guess, or include calendar links, booking URLs, website links, or other URLs. Only include a link if the exact URL has been explicitly provided in the supplied customer or CRM information. If no booking link is provided, invite the customer to reply with their availability so a discovery call can be arranged.\n\nRETURN FORMAT\n\nReturn exactly two sections:\n\nSUBJECT:\nA suitable email subject.\n\nEMAIL:\nThe complete email body, including an appropriate greeting and sign-off.\n\nReturn no Markdown fences or additional commentary.\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [672, 0],
+      "id": "d0dbde2d-9daa-4950-933f-b0ef8092bbfe",
+      "name": "Message a model"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst generatedItems = $input.all();\nconst originalItems = $('Code in JavaScript').all();\n\nif (generatedItems.length !== originalItems.length) {\n  throw new Error(\n    'Gemini output count does not match original lead count.'\n  );\n}\n\nreturn generatedItems.map((item, index) => {\n  const original = originalItems[index].json;\n\n  const text = (item.json.content?.parts || [])\n    .map(part => part.text || '')\n    .join('\\n')\n    .trim();\n\n  const subjectMatch = text.match(\n    /SUBJECT:\\s*([\\s\\S]*?)\\s*EMAIL:/i\n  );\n\n  const emailMatch = text.match(\n    /EMAIL:\\s*([\\s\\S]*)$/i\n  );\n\n  const issues = [];\n\n  let emailSubject = subjectMatch\n    ? subjectMatch[1].trim()\n    : '';\n\n  let emailBody = emailMatch\n    ? emailMatch[1].trim()\n    : '';\n\n  // Check that subject and body exist.\n  if (!emailSubject) {\n    issues.push('Missing email subject');\n  }\n\n  if (!emailBody) {\n    issues.push('Missing email body');\n  }\n\n  // Replace known identity placeholders.\n  emailBody = emailBody\n    .replace(/\\[Your Name\\]/gi, 'Hamza')\n    .replace(/\\[Your Title\\]/gi, '')\n    .replace(/\\[Company Name\\]/gi, 'AI Automation Agency');\n\n  // Remove common unfinished instruction placeholders.\n  emailBody = emailBody\n    .replace(\n      /\\[(?:Insert|Add|Enter|Your|Company|Business|Recipient|Customer|Client)[^\\]]*\\]/gi,\n      ''\n    )\n    .replace(/\\n[ \\t]*\\n[ \\t]*\\n/g, '\\n\\n')\n    .trim();\n\n  // Check for unresolved square-bracket placeholders.\n  if (/\\[[^\\]]+\\]/.test(emailSubject + '\\n' + emailBody)) {\n    issues.push('Possible unresolved placeholder');\n  }\n\n  // Check that the customer's first name appears.\n  const customerName = String(original.fullName || '').trim();\n  const firstName = customerName.split(/\\s+/)[0];\n\n  if (\n    firstName &&\n    !emailBody.toLowerCase().includes(firstName.toLowerCase())\n  ) {\n    issues.push('Customer first name not found in email body');\n  }\n\n  // Flag specific date references when no previous contact\n  // date is recorded in the CRM.\n  const previousContactDate = String(\n    original.lastContacted || ''\n  ).trim();\n\n  const containsDateReference =\n    /\\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?\\b/i.test(emailBody) ||\n    /\\b\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}\\b/.test(emailBody);\n\n  if (containsDateReference && !previousContactDate) {\n    issues.push(\n      'Email mentions a date but no previous contact date is recorded in the CRM'\n    );\n  }\n\n  // Flag internal AI assessment information.\n  if (\n    /\\b(?:AI priority|AI assessment|qualification status|needs review)\\b/i.test(\n      emailBody\n    )\n  ) {\n    issues.push('Internal AI assessment information found');\n  }\n\n  // Flag obvious unsupported commercial claims.\n  if (\n    /\\b(?:guaranteed results|guaranteed savings|guaranteed revenue|guaranteed leads)\\b/i.test(\n      emailBody\n    )\n  ) {\n    issues.push('Potential unsupported guarantee found');\n  }\n\n  // Determine review status.\n  \n  const reviewStatus = issues.length === 0\n    ? 'APPROVED FOR REVIEW'\n    : 'NEEDS MANUAL REVIEW';\n\n  return {\n    json: {\n      ...original,\n      emailSubject,\n      emailBody,\n      reviewStatus,\n      reviewIssues: issues.length\n        ? issues.join('; ')\n        : 'No automated checks failed'\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1024, 0],
+      "id": "db037175-b111-498e-bf58-1b05415995f6",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "sendTo": "owner@example.com",
+        "subject": "=AI Follow-up Draft – {{ $json.fullName }} – {{ $json.businessName }}",
+        "emailType": "text",
+        "message": "=AI-GENERATED FOLLOW-UP EMAIL DRAFT\n==================================\n\nCUSTOMER DETAILS\n\nName: {{ $json.fullName }}\nEmail: {{ $json.email }}\nBusiness: {{ $json.businessName }}\nService: {{ $json.serviceRequested }}\nFOLLOW-UP DETAILS  Priority: {{ $json.priority }}\nFollow-up Status: {{ $json.followUpStatus }}\nAssigned To: {{ $json.assignedTo }}\nScheduled Follow-up Date: {{ $json.nextFollowUpDate }}\n\n==================================\n\nQUALITY CONTROL\n\nReview Status: {{ $json.reviewStatus }}\nReview Issues: {{ $json.reviewIssues }}\n\n==================================\nGENERATED EMAIL\n==================================\n\nSubject:\n{{ $json.emailSubject }}\n\nEmail Body:\n\n{{ $json.emailBody }}\n\n==================================\n\nREVIEW INSTRUCTIONS\n\nThis is an AI-generated draft.\n\nPlease review the content before sending it to the customer. No email has been sent to the customer automatically.\n\nThis notification was generated by the AI Automation Agency.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [1488, -144],
+      "id": "a9ac014f-6ce0-4d91-8890-6784f16d0b3d",
+      "name": "Send a message",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Code in JavaScript1').item.json.row_number }}",
+            "Follow-up Draft Generated For Date": "={{ $('Code in JavaScript1').item.json.draftGeneratedForDate }}"
+          },
+          "matchingColumns": ["row_number"],
+          "schema": [
+            {"id":"fullName","displayName":"fullName","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"email","displayName":"email","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"businessName","displayName":"businessName","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"serviceRequested","displayName":"serviceRequested","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"message","displayName":"message","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"leadStatus","displayName":"leadStatus","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Timestamp","displayName":"Timestamp","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Full Name","displayName":"Full Name","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Email Address","displayName":"Email Address","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Business Name","displayName":"Business Name","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"  What service are you interested in?  ","displayName":"  What service are you interested in?  ","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"  Tell us about your requirements  ","displayName":"  Tell us about your requirements  ","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Processing Status","displayName":"Processing Status","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"AI Priority","displayName":"AI Priority","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"AI Reason","displayName":"AI Reason","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Recommended Action","displayName":"Recommended Action","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Qualification Status","displayName":"Qualification Status","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Notification Status","displayName":"Notification Status","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Follow-up Status","displayName":"Follow-up Status","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Assigned To","displayName":"Assigned To","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Last Contacted","displayName":"Last Contacted","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Next Follow-up Date","displayName":"Next Follow-up Date","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Follow-up Notes","displayName":"Follow-up Notes","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Reminder Sent For Date","displayName":"Reminder Sent For Date","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Follow-up Draft Generated For Date","displayName":"Follow-up Draft Generated For Date","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"Source Row Number","displayName":"Source Row Number","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"CRM Match Row Number","displayName":"CRM Match Row Number","required":false,"defaultMatch":false,"display":true,"type":"string","canBeUsedToMatch":true,"removed":false},
+            {"id":"row_number","displayName":"row_number","required":false,"defaultMatch":false,"display":true,"type":"number","canBeUsedToMatch":true,"readOnly":true,"removed":false}
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1696, 0],
+      "id": "60727dee-27a8-4150-8b53-f3a8609b7b82",
+      "name": "Update row in sheet",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c984b33c-89aa-45c9-9570-f2ea25e34556",
+              "leftValue": "={{ $json.reviewStatus }}",
+              "rightValue": "APPROVED FOR REVIEW",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [1248, 0],
+      "id": "afe7bde6-48d6-4510-9b04-93c80f072f43",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "owner@example.com",
+        "subject": "=WARNING: AI Follow-up Draft Needs Manual Review – {{ $json.fullName }}",
+        "emailType": "text",
+        "message": "=AI FOLLOW-UP DRAFT – MANUAL REVIEW REQUIRED\n\nAn AI-generated customer follow-up draft has failed one or more automated quality checks.\n\nCUSTOMER DETAILS\n\nName: {{ $json.fullName }}\nEmail: {{ $json.email }}\nBusiness: {{ $json.businessName }}\n\nQUALITY CONTROL\n\nReview Status: {{ $json.reviewStatus }}\n\nDetected Issues:\n{{ $json.reviewIssues }}\n\nGENERATED SUBJECT\n\n{{ $json.emailSubject }}\n\nGENERATED EMAIL\n\n{{ $json.emailBody }}\n\nACTION REQUIRED\n\nPlease inspect this draft in n8n before using it.\n\nDo not send this email to the customer until the issues have been investigated and corrected.\n\nNo customer email has been sent automatically.\n\nAI Automation Agency",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [1488, 144],
+      "id": "545ff4a4-185f-4902-b954-8b726fce8874",
+      "name": "Send a message1",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [[{"node":"Get row(s) in sheet","type":"main","index":0}]]
+    },
+    "Get row(s) in sheet": {
+      "main": [[{"node":"Code in JavaScript","type":"main","index":0}]]
+    },
+    "Code in JavaScript": {
+      "main": [[{"node":"Message a model","type":"main","index":0}]]
+    },
+    "Message a model": {
+      "main": [[{"node":"Code in JavaScript1","type":"main","index":0}]]
+    },
+    "Code in JavaScript1": {
+      "main": [[{"node":"If","type":"main","index":0}]]
+    },
+    "Send a message": {
+      "main": [[{"node":"Update row in sheet","type":"main","index":0}]]
+    },
+    "If": {
+      "main": [
+        [{"node":"Send a message","type":"main","index":0}],
+        [{"node":"Send a message1","type":"main","index":0}]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [[]]
+    },
+    "Send a message1": {
+      "main": [[{"node":"Update row in sheet","type":"main","index":0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Karachi"
+  }
+}
